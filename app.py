@@ -37,15 +37,16 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 # Live-camera dependencies are optional: the rest of the app works without them.
+_CV2_ERR = ""
 try:
     import cv2
-except Exception:  # noqa: BLE001
-    cv2 = None
+except Exception as _c:  # noqa: BLE001
+    cv2, _CV2_ERR = None, f"cv2 failed to import - {type(_c).__name__}: {_c}"
 try:
     import av
     from streamlit_webrtc import VideoProcessorBase, WebRtcMode, webrtc_streamer
     LIVE_OK = cv2 is not None
-    LIVE_ERR = "" if LIVE_OK else "ModuleNotFoundError: opencv-python-headless"
+    LIVE_ERR = "" if LIVE_OK else _CV2_ERR
 except Exception as _e:  # noqa: BLE001
     LIVE_OK, LIVE_ERR = False, f"{type(_e).__name__}: {_e}"
 
@@ -415,7 +416,35 @@ POSE_MODEL = np.array([                        # rough 3-D face model (mm); x ri
 CAL_SECONDS = 5.0                              # eyes-open calibration at the start of a live session
 FACE_MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/face_landmarker/"
                   "face_landmarker/float16/1/face_landmarker.task")
-RTC_CONFIG = {"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]}
+FALLBACK_ICE = [
+    {"urls": ["stun:stun.l.google.com:19302"]},
+    {"urls": ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443",
+              "turns:openrelay.metered.ca:443?transport=tcp"],
+     "username": "openrelayproject", "credential": "openrelayproject"},   # public relay, may be rate-limited
+]
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_rtc_config():
+    """ICE servers for the browser <-> server video link.
+
+    Deployed apps (Streamlit Cloud etc.) sit behind NAT, so STUN alone usually fails and the camera never starts.
+    A TURN relay fixes that. Add free credentials from metered.ca to the app's Secrets:
+        METERED_APP = "yourapp"          # from yourapp.metered.live
+        METERED_API_KEY = "xxxxxxxx"
+    """
+    try:
+        app_, key = st.secrets.get("METERED_APP"), st.secrets.get("METERED_API_KEY")
+        if app_ and key:
+            import json
+            url = f"https://{app_}.metered.live/api/v1/turn/credentials?apiKey={key}"
+            with urllib.request.urlopen(url, timeout=8) as r:
+                servers = json.loads(r.read().decode())
+            if servers:
+                return {"iceServers": servers}
+    except Exception:  # noqa: BLE001
+        pass
+    return {"iceServers": FALLBACK_ICE}
 BEEP_HTML = """<script>try{const c=new (window.AudioContext||window.webkitAudioContext)();
 const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=880;g.gain.value=0.12;
 o.connect(g);g.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},320);}catch(e){}</script>"""
@@ -819,7 +848,7 @@ with left:
                            "with your eyes open for the first 5 seconds: that calibrates your normal eye openness "
                            "and head position. Then the model scores your face live.")
                 webrtc_streamer(
-                    key="nodder-cam", mode=WebRtcMode.SENDRECV, rtc_configuration=RTC_CONFIG,
+                    key="nodder-cam", mode=WebRtcMode.SENDRECV, rtc_configuration=get_rtc_config(),
                     media_stream_constraints={"video": {"width": {"ideal": 640}, "height": {"ideal": 480},
                                                         "frameRate": {"ideal": 30}}, "audio": False},
                     video_processor_factory=lambda: DrowsyVideoProcessor(engine), async_processing=True)
