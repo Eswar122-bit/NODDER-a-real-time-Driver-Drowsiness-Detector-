@@ -54,14 +54,6 @@ Limitations
 The starter model learned from simulated sessions, so real-world accuracy will be rough. Retraining on real recordings will improve it
 Needs good lighting and a clearly visible face; glasses, strong shadows or extreme head angles can reduce accuracy
 Only load model files you trust, because pickle/joblib files can run code when opened
-Acknowledgements
 
-I would like to express my sincere gratitude to my trainers and mentors, Shaheer Sir and Vinay Gogula, for their continuous guidance, support, and valuable feedback throughout this learning journey.
-
-I am also thankful to Vishwanath Nyathani (Founder & Managing Director), Kalpana Katiki Reddy (Co-Founder & CEO), and Raghu Ram Aduri (Data Science Program Manager) at Innomatics Research Labs for providing a supportive learning environment and opportunities to develop practical technical skills.
 
 This project has been a valuable learning experience, helping me understand how different technologies work together to build real-world applications.
-
-License
-
-Add a license of your choice (for example MIT) before publishing.
