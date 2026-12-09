@@ -73,3 +73,5 @@ Browsers only allow the camera on `localhost` or HTTPS.
 - The starter model learned from simulated sessions, so real-world accuracy will be rough. Retraining on real recordings will improve it
 - Needs good lighting and a clearly visible face; glasses, strong shadows or extreme head angles can reduce accuracy
 - Only load model files you trust, because pickle/joblib files can run code when opened
+
+  CHECK OUT THE LIVE APPLICATION HERE : [https://cunawegq9zcqhbb64zdhdt.streamlit.app/]
