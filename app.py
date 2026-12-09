@@ -434,6 +434,13 @@ def get_rtc_config():
         METERED_API_KEY = "xxxxxxxx"
     """
     try:
+        user, cred = st.secrets.get("TURN_USERNAME"), st.secrets.get("TURN_CREDENTIAL")
+        if user and cred:                      # static credentials from the Metered "TURN" dashboard
+            return {"iceServers": [
+                {"urls": "stun:stun.relay.metered.ca:80"},
+                {"urls": ["turn:global.relay.metered.ca:80", "turn:global.relay.metered.ca:80?transport=tcp",
+                          "turn:global.relay.metered.ca:443", "turns:global.relay.metered.ca:443?transport=tcp"],
+                 "username": user, "credential": cred}]}
         app_, key = st.secrets.get("METERED_APP"), st.secrets.get("METERED_API_KEY")
         if app_ and key:
             import json
